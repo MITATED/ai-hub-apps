@@ -1,0 +1,41 @@
+name: Build GenieX APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Download source
+        run: |
+          git clone --depth 1 -b release \
+            https://github.com/qualcomm/ai-hub-apps.git source
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-34" \
+            "build-tools;35.0.0" \
+            "ndk;27.3.13750724"
+
+      - name: Build APK
+        working-directory: source/geniex_chat_android
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GenieX-APK
+          path: '**/outputs/apk/debug/*.apk'
+          if-no-files-found: error
